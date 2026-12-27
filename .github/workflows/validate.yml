@@ -104,7 +104,7 @@ jobs:
 
       - name: Personal contact redaction check
         run: |
-          if grep -r --exclude-dir=.git -n -i 'mr\.mohit44@gmail\.com\|mohitkale@MacBook-Pro\.local' .; then
+          if grep -rniE --exclude-dir=.git '[A-Za-z0-9._+-]+@(gmail\.com|[A-Za-z0-9-]+\.local)' .; then
             echo "FAIL: personal contact information found in distributable files"; exit 1
           fi
           echo "no personal contact information found"
