@@ -1,7 +1,7 @@
 ---
 name: app-service-deploy
 description: Generate an App Service deployment configuration and the az webapp up command to deploy. Use when the user asks to deploy a web app to Azure App Service, needs a web.config for Windows, a startup command for Linux, or wants a reproducible `az webapp up` invocation.
-argument-hint: "<runtime> <os> [app-name] [resource-group]"
+license: MIT
 allowed-tools: Read Write Edit Glob
 ---
 
@@ -11,7 +11,7 @@ Generate the right platform config for App Service and the `az webapp up` comman
 
 ## Inputs
 
-`$ARGUMENTS` is the runtime, OS, and optional app name and resource group. Examples:
+The user gives the runtime and OS, and may give an app name and resource group. Examples:
 
 - `node linux api-prod rg-prod`
 - `dotnet windows orders-web rg-staging`
@@ -87,56 +87,14 @@ Then set the startup command:
 az webapp config set -g <rg> -n <app> --startup-file "$STARTUP_COMMAND"
 ```
 
-## Windows: web.config
+## Examples
 
-For a Windows App Service running ASP.NET Core, write `web.config` at the project root (or let `dotnet publish` generate it, then customize):
+Read only the file you need, and follow it closely.
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <location path="." inheritInChildApplications="false">
-    <system.webServer>
-      <handlers>
-        <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
-      </handlers>
-      <aspNetCore processPath=".\MyApp.exe"
-                  arguments=""
-                  stdoutLogEnabled="true"
-                  stdoutLogFile=".\logs\stdout"
-                  hostingModel="InProcess">
-        <environmentVariables>
-          <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
-          <environmentVariable name="ASPNETCORE_DETAILEDERRORS" value="false" />
-        </environmentVariables>
-      </aspNetCore>
-    </system.webServer>
-  </location>
-</configuration>
-```
-
-For a Windows App Service running Node (older setups), use `iisnode`:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <system.webServer>
-    <handlers>
-      <add name="iisnode" path="server.js" verb="*" modules="iisnode" />
-    </handlers>
-    <rewrite>
-      <rules>
-        <rule name="nodeApp">
-          <match url="/*" />
-          <action type="Rewrite" url="server.js" />
-        </rule>
-      </rules>
-    </rewrite>
-    <iisnode nodeProcessCommandLine="node.exe" loggingEnabled="true" logDirectory="iisnode" />
-  </system.webServer>
-</configuration>
-```
-
-Linux is preferred for Node and Python. Use Windows only when a dependency requires it.
+| File | Read it for |
+| --- | --- |
+| [references/windows-web-config.md](references/windows-web-config.md) | An ASP.NET Core app on Windows |
+| [references/node-linux.md](references/node-linux.md) | The files and commands for a Node.js app, start to finish |
 
 ## Deploy command
 
@@ -178,46 +136,6 @@ List the runtimes with:
 ```bash
 az webapp list-runtimes --os-type Linux -o tsv
 az webapp list-runtimes --os-type Windows -o tsv
-```
-
-## Example output for a Node app on Linux
-
-1. Announce the files to write:
-   - `.deployment` in the project root.
-   - A startup command in the App Service config.
-
-2. Write `.deployment`:
-
-```ini
-[config]
-SCM_DO_BUILD_DURING_DEPLOYMENT=true
-```
-
-3. Write `package.json` `scripts.start` if it is not already present:
-
-```json
-{
-  "scripts": {
-    "start": "node server.js"
-  }
-}
-```
-
-4. Show the user the deploy commands:
-
-```bash
-az webapp up \
-  --name api-prod \
-  --resource-group rg-prod \
-  --location westeurope \
-  --plan plan-api-prod \
-  --sku B1 \
-  --os-type Linux \
-  --runtime "NODE:24" \
-  --logs
-
-az webapp config appsettings set -g rg-prod -n api-prod --settings \
-  SCM_DO_BUILD_DURING_DEPLOYMENT=true
 ```
 
 ## Verifying the deployment

@@ -1,6 +1,6 @@
-# Privacy policy: azure-devkit (Claude Code plugin)
+# Privacy policy: azure-devkit
 
-**Last updated:** 2026-04-19  
+**Last updated:** 2026-12-27  
 
 **Repository:** https://github.com/mohitkale/azure-devkit  
 
@@ -19,6 +19,8 @@ A developer plugin for **Microsoft Azure** workflows (for example Bicep, AKS, Ap
 The maintainers of this repository **do not** receive your source code, repository contents, or Claude conversations through this plugin. The plugin is a set of local files (skills, commands, hooks, and agents) consumed by Claude Code on your machine.
 
 **Session hooks:** Optional Node.js scripts under `hooks/` may read files in your **current working directory** (for example to detect Azure-related project markers) and emit short text as **additional context** inside your Claude Code session. That runs locally where Claude Code is installed. This plugin does not send that output to a separate server operated by the plugin authors.
+
+**Other agents:** the skills also work outside Claude Code. The company behind the agent you use then handles your prompts and tool results, under its own terms. The hooks do not run there.
 
 **Third parties**
 

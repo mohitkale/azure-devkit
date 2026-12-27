@@ -28,7 +28,7 @@ Same as `/azure-devkit:whoami`. Report signed-in user, active subscription and t
 
 Same as `/azure-devkit:rbac-azure-audit <scope>`. Report Owner, Contributor, and User Access Administrator assignments at subscription scope. Flag service principals with broad roles.
 
-Cross-reference findings against `reference/built-in-roles.md` for alternative narrower roles when suggesting fixes.
+Cross-reference findings against `${CLAUDE_PLUGIN_ROOT}/skills/rbac-azure-audit/references/built-in-roles.md` for alternative narrower roles when suggesting fixes.
 
 ## Output format
 
@@ -71,7 +71,7 @@ Suggested next steps
 
 Reference
 ---------
-For narrower alternatives to flagged roles, see `reference/built-in-roles.md` in this plugin.
+For narrower alternatives to flagged roles, run /azure-devkit:rbac-azure-audit.
 ```
 
 If no concerns:

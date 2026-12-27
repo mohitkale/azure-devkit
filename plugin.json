@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "azure-devkit",
+  "version": "1.3.0",
+  "description": "Safer Azure help for AI coding agents: deploy to Container Apps, write Bicep, AKS, App Service, and Functions configuration, diagnose failures, and review RBAC.",
+  "author": {
+    "name": "Azure DevKit maintainers"
+  },
+  "homepage": "https://github.com/mohitkale/azure-devkit",
+  "repository": "https://github.com/mohitkale/azure-devkit.git",
+  "license": "MIT",
+  "keywords": [
+    "azure",
+    "bicep",
+    "aks",
+    "container-apps",
+    "app-service",
+    "functions",
+    "rbac",
+    "arm"
+  ]
+}

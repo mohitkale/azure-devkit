@@ -17,15 +17,15 @@ function check(name, problems) {
   }
 }
 
-function markdownFiles(directory) {
+function guidanceFiles(directory) {
   return fs.readdirSync(path.join(ROOT, directory), { withFileTypes: true }).flatMap(entry => {
     const relativePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return markdownFiles(relativePath);
-    return entry.name.endsWith(".md") ? [relativePath] : [];
+    if (entry.isDirectory()) return guidanceFiles(relativePath);
+    return /\.(?:md|bicep)$/.test(entry.name) ? [relativePath] : [];
   });
 }
 
-const guidance = ["skills", "agents", "commands", "reference"].flatMap(markdownFiles);
+const guidance = ["skills", "agents", "commands"].flatMap(guidanceFiles);
 const retired = [
   ["Node.js 20", /NODE[:|]20|"~20"/i],
   [".NET 8 or 9", /net[89]\.0|DOTNETCORE[:|][89]/i],

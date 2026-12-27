@@ -4,6 +4,21 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.3.0] - 2026-12-27
+
+### Added
+
+- The skills follow the open Agent Skills format, so Codex, Cursor, and other agents can load them. They have not been tested inside those agents. Install them with `npx skills add mohitkale/azure-devkit`.
+- A portable `plugin.json` in the root folder, next to the Claude Code one.
+- `tests/skills.js` checks that each skill uses only open format fields, has no text that only works in Claude Code, and holds every file it needs.
+- The README says which protections are automatic, and in which agent.
+
+### Changed
+
+- `functions-scaffold` is now `azure-functions-scaffold`, because some agents show only the name. `/azure-devkit:functions-scaffold` still works and starts the renamed skill.
+- Each skill holds its own files. The built-in role list moved into `rbac-azure-audit`.
+- Long examples moved to `references/`, and the Container Apps Bicep file to `assets/container-app.bicep`, so the agent reads only what it needs.
+
 ## [1.2.0] - 2026-12-27
 
 ### Added

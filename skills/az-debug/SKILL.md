@@ -1,7 +1,8 @@
 ---
 name: az-debug
 description: Diagnose common Azure failures across AKS, App Service, and Azure Functions. Use when the user reports AKS pod errors, App Service startup failures or 502s, Functions cold starts, or Functions deployment errors.
-argument-hint: "<service-type> <resource-name> [resource-group]"
+license: MIT
+compatibility: Needs the Azure CLI, signed in. AKS checks also need kubectl.
 allowed-tools: Bash(az aks show *) Bash(az aks list *) Bash(az aks nodepool list *) Bash(az aks nodepool show *) Bash(az aks check-acr *) Bash(az webapp log *) Bash(az webapp show *) Bash(az webapp list *) Bash(az functionapp show *) Bash(az functionapp list *) Bash(az monitor log-analytics query *) Bash(az monitor metrics list *) Bash(az monitor activity-log list *) Bash(az account show *) Bash(kubectl get *) Bash(kubectl describe *) Bash(kubectl logs *) Read Grep
 ---
 
@@ -11,7 +12,7 @@ Explain why an Azure resource is failing and suggest a concrete fix.
 
 ## Inputs
 
-`$ARGUMENTS` is the service type, the resource name, and an optional resource group. Examples:
+The user gives the service type and the resource name, and may give a resource group. Examples:
 
 - `aks my-cluster rg-prod`
 - `webapp api-frontend rg-staging`
@@ -38,7 +39,7 @@ az aks get-credentials -g <rg> -n <cluster>
 
 Getting credentials changes the user's local kubeconfig and must be approved explicitly. Do not use `--overwrite-existing`; the default merge behavior preserves any existing entry. After approval, confirm the active context before inspecting the cluster.
 
-With kubectl context set, use the `k8s-debug` skill from the `docker-kubernetes` plugin for pod-level diagnosis, or run:
+With kubectl context set, look at the pod. If a `k8s-debug` skill is installed, use it. Otherwise run:
 
 ```bash
 kubectl get pods -A --field-selector=status.phase!=Running
