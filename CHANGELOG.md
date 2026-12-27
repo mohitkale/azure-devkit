@@ -4,6 +4,23 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.1.1] - 2026-12-27
+
+### Fixed
+
+- Bicep templates use current stable API versions. The Container App example only turns on zone redundancy when it has a subnet, because Azure requires one.
+- Key Vault advice no longer suggests setting `enablePurgeProtection` to `false`, which Azure does not accept.
+- Functions examples use supported runtimes and packages. Python uses the decorator model, C# uses .NET 10 on the isolated worker, and new apps use the Flex Consumption plan.
+- App Service examples no longer use end-of-support runtimes. They use the `PORT` that Azure provides, because `WEBSITES_PORT` only works for custom containers.
+- The RBAC audit looks for Owner roles left over from classic administrators, which Azure has retired.
+- The role reference no longer lists roles that do not exist, and corrects what `Reader`, `Key Vault Administrator`, and `Cosmos DB Account Reader Role` can do.
+- AKS guidance covers Gateway API and the end of support for managed NGINX.
+
+### Changed
+
+- The README has shorter install steps and a way to try the plugin without installing it.
+- Added content tests, and removed an outdated screenshot of the Docker test.
+
 ## [1.1.0] - 2026-07-28
 
 ### Changed

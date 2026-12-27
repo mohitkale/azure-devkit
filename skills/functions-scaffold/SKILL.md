@@ -17,10 +17,10 @@ Azure Functions has two programming models for some runtimes. The scaffolding di
 |---|---|---|---|
 | Node | v3 (file-based) | v4 (code-first) | `function.json` in v3, `app.<trigger>()` decorator in v4 |
 | Python | v1 (file-based) | v2 (decorator-based) | `function.json` in v1, `@app.function_name()` plus `@app.<trigger>()` in v2 |
-| C# | in-process (retired for net8+) | isolated worker | attributes on methods in both |
+| C# | in-process (support ended November 2026) | isolated worker | attributes on methods in both |
 | Java | N/A | annotations | `@FunctionName` and trigger annotations |
 
-Modern models are preferred for new projects. If the user does not specify a model, scaffold the modern model for Node and Python, and isolated worker for C#.
+Always use a modern model for new projects. If the user does not specify a model, scaffold the modern model for Node and Python, and isolated worker for C#.
 
 ## Inputs
 
@@ -57,8 +57,8 @@ Every Functions project needs, at the project root:
 
 Per runtime, also:
 
-- Node: `package.json` and the function directory.
-- Python: `requirements.txt` and the function directory.
+- Node: `package.json` and a file under `src/functions`.
+- Python: `requirements.txt` and `function_app.py`.
 - C# (isolated worker): `.csproj`, `Program.cs`, and a function class file.
 - Java: `pom.xml` and a function class under `src/main/java`.
 
@@ -97,9 +97,7 @@ File `local.settings.json` (add to `.gitignore`):
   "IsEncrypted": false,
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
-    "FUNCTIONS_WORKER_RUNTIME": "node",
-    "FUNCTIONS_EXTENSION_VERSION": "~4",
-    "WEBSITE_NODE_DEFAULT_VERSION": "~20"
+    "FUNCTIONS_WORKER_RUNTIME": "node"
   }
 }
 ```
@@ -116,10 +114,10 @@ File `package.json`:
     "test": "node --test"
   },
   "dependencies": {
-    "@azure/functions": "4.5.0"
+    "@azure/functions": "4.17.1"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }
 ```
@@ -180,8 +178,7 @@ File `local.settings.json`:
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "python",
-    "FUNCTIONS_EXTENSION_VERSION": "~4",
-    "QUEUE_CONNECTION__queueServiceUri": "https://<account>.queue.core.windows.net"
+    "QUEUE_CONNECTION": "UseDevelopmentStorage=true"
   }
 }
 ```
@@ -189,11 +186,12 @@ File `local.settings.json`:
 File `requirements.txt`:
 
 ```
-azure-functions==1.21.3
-azure-identity==1.19.0
+azure-functions==2.4.0
 ```
 
-File `process_orders/__init__.py`:
+This version needs Python 3.13 or later. For an app that must stay on an older supported Python, pin the newest 1.x version instead.
+
+File `function_app.py`:
 
 ```python
 import json
@@ -201,8 +199,12 @@ import logging
 
 import azure.functions as func
 
+app = func.FunctionApp()
 
-def main(msg: func.QueueMessage) -> None:
+
+@app.function_name(name="process_orders")
+@app.queue_trigger(arg_name="msg", queue_name="orders", connection="QUEUE_CONNECTION")
+def process_orders(msg: func.QueueMessage) -> None:
     raw = msg.get_body().decode("utf-8")
     logging.info("received message id=%s", msg.id)
 
@@ -220,22 +222,7 @@ def main(msg: func.QueueMessage) -> None:
     logging.info("processed order %s", order_id)
 ```
 
-File `process_orders/function.json`:
-
-```json
-{
-  "scriptFile": "__init__.py",
-  "bindings": [
-    {
-      "name": "msg",
-      "type": "queueTrigger",
-      "direction": "in",
-      "queueName": "orders",
-      "connection": "QUEUE_CONNECTION"
-    }
-  ]
-}
-```
+In Azure, use a managed identity instead of a connection string. Replace the `QUEUE_CONNECTION` setting with `QUEUE_CONNECTION__queueServiceUri` set to `https://<account>.queue.core.windows.net`.
 
 Run locally (with Azurite for storage):
 
@@ -255,8 +242,7 @@ File `local.settings.json`:
   "IsEncrypted": false,
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
-    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "FUNCTIONS_EXTENSION_VERSION": "~4"
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated"
   }
 }
 ```
@@ -266,17 +252,16 @@ File `Functions.csproj`:
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AzureFunctionsVersion>v4</AzureFunctionsVersion>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="1.23.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" Version="4.3.1" />
-    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" Version="1.17.4" />
-    <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" Version="2.22.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" Version="2.0.7" />
   </ItemGroup>
 </Project>
 ```
@@ -284,14 +269,12 @@ File `Functions.csproj`:
 File `Program.cs`:
 
 ```csharp
+using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Azure.Functions.Worker;
 
-var host = new HostBuilder()
-    .ConfigureFunctionsWorkerDefaults()
-    .Build();
+var builder = FunctionsApplication.CreateBuilder(args);
 
-host.Run();
+builder.Build().Run();
 ```
 
 File `DailyReport.cs`:
@@ -336,7 +319,7 @@ File `pom.xml` (excerpt showing the Functions plugin):
     <plugin>
       <groupId>com.microsoft.azure</groupId>
       <artifactId>azure-functions-maven-plugin</artifactId>
-      <version>1.36.0</version>
+      <version>1.42.0</version>
       <configuration>
         <appName>${functionAppName}</appName>
         <resourceGroup>${resourceGroup}</resourceGroup>
@@ -385,6 +368,16 @@ mvn azure-functions:run
 
 ## Deploy
 
+For a new serverless app, use the Flex Consumption plan. The older Consumption plan is a legacy plan, and its Linux version gets no new language versions. Create the app once:
+
+```bash
+az functionapp create \
+  --resource-group <rg> --name <function-app-name> \
+  --storage-account <storage-name> \
+  --flexconsumption-location <region> \
+  --runtime node --runtime-version 24
+```
+
 Once the function runs locally, deploy with:
 
 ```bash
@@ -412,5 +405,6 @@ az functionapp deployment source config-zip \
 - Do not commit `local.settings.json`. Add it to `.gitignore` explicitly.
 - Do not use `authLevel: "anonymous"` without gating the endpoint elsewhere (API Management, App Service auth, or IP restrictions).
 - Do not mix in-process and isolated worker models in the same project.
-- Do not use `FUNCTIONS_EXTENSION_VERSION` older than `~4`. The v1, v2, v3 runtimes are out of support.
+- Do not use a Functions runtime older than 4. Versions 1, 2, and 3 are out of support.
+- Do not start new C# work on the in-process model. Its support ended on November 10, 2026.
 - Do not run `func azure functionapp publish` without user approval if the target is a production function app.

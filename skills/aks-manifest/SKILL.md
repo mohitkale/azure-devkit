@@ -1,13 +1,13 @@
 ---
 name: aks-manifest
-description: Generate AKS-tailored Kubernetes manifests that use Azure Workload Identity, the Azure Key Vault CSI secret driver, and Application Gateway Ingress. Use when the user asks for AKS-specific YAML, asks to wire a pod to Key Vault, or asks for an Ingress using AGIC.
+description: Generate AKS-tailored Kubernetes manifests that use Azure Workload Identity, the Azure Key Vault CSI secret driver, and Gateway API or Application Gateway Ingress. Use when the user asks for AKS-specific YAML, asks to wire a pod to Key Vault, or asks to expose a workload with Gateway API or AGIC.
 argument-hint: "<workload-description>"
 allowed-tools: Read Write Edit Glob
 ---
 
 # Generate AKS manifests
 
-Write Kubernetes manifests that use AKS-specific integrations: Azure Workload Identity, CSI secret driver, and Application Gateway Ingress (AGIC).
+Write Kubernetes manifests that use AKS-specific integrations: Azure Workload Identity, CSI secret driver, and Gateway API or Application Gateway Ingress (AGIC).
 
 ## Inputs
 
@@ -22,7 +22,7 @@ If `$ARGUMENTS` is vague, ask for:
 - Azure tenant id.
 - Managed identity client id (for Workload Identity).
 - Key Vault name (if CSI secret provider is needed).
-- Hostname and TLS setup (if AGIC is needed).
+- Hostname and TLS setup, and which ingress the cluster uses.
 
 ## Workflow
 
@@ -43,6 +43,54 @@ If `$ARGUMENTS` is vague, ask for:
 6. **API versions**: `apps/v1`, `networking.k8s.io/v1`, `secrets-store.csi.x-k8s.io/v1`.
 7. **Workload Identity**: service account has `azure.workload.identity/client-id` annotation; pod template has `azure.workload.identity/use: "true"` label and `serviceAccountName` set.
 
+## Choose the ingress
+
+AKS treats Gateway API as the long-term standard for ingress.
+
+- **New setup**: use the application routing add-on with Gateway API. An owner turns it on with `az aks update -g <rg> -n <cluster> --enable-gateway-api --enable-app-routing-istio`.
+- **The cluster needs Azure's own load balancer or web application firewall**: use Application Gateway for Containers, which supports Gateway API and Ingress.
+- **The cluster already uses AGIC**: keep the Ingress, and tell the user that Microsoft suggests Application Gateway for Containers as the next step.
+- **The cluster uses managed NGINX**: do not add new workloads to it. AKS support for it ended in November 2026.
+
+To use Gateway API, write the same Deployment, Service, and ServiceAccount as in the full example, and replace the Ingress with this:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: api
+  namespace: app
+spec:
+  gatewayClassName: approuting-istio
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: api.contoso.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: api-tls
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api
+  namespace: app
+spec:
+  parentRefs:
+    - name: api
+  hostnames:
+    - api.contoso.com
+  rules:
+    - backendRefs:
+        - name: api
+          port: 80
+```
+
 ## AGIC prerequisite
 
 AGIC requires the AKS add-on to be enabled. If the user has not confirmed it, show them:
@@ -59,7 +107,7 @@ az aks enable-addons -g <rg> -n <cluster> --addons ingress-appgw --appgw-name <a
 
 The add-on installs an `IngressClass` named `azure-application-gateway`. Reference it from the Ingress with `spec.ingressClassName: azure-application-gateway`. The legacy annotation `kubernetes.io/ingress.class: azure/application-gateway` is still accepted but is deprecated.
 
-Generate the Ingress regardless, and note the prerequisite clearly in the output.
+If the user chose AGIC, generate the Ingress and note the prerequisite clearly in the output.
 
 ## Example: workload with Workload Identity, Key Vault CSI, and AGIC
 

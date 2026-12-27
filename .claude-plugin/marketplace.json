@@ -3,6 +3,9 @@
   "owner": {
     "name": "Azure DevKit maintainers"
   },
+  "metadata": {
+    "description": "Safer Azure workflows for Claude Code, with changes left to you."
+  },
   "plugins": [
     {
       "name": "azure-devkit",
@@ -11,7 +14,7 @@
         "repo": "mohitkale/azure-devkit"
       },
       "description": "A safer Azure copilot for Bicep, AKS, App Service, Functions, and RBAC reviews.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "Azure DevKit maintainers"
       },

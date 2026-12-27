@@ -27,7 +27,7 @@ These grant full control or the ability to grant control to others. Never assign
 - **Permissions**: full management of resources, but cannot manage RBAC.
 - **Why flag**: can delete all resources in scope. Costs money and causes outages. Can also re-create a resource with a different identity attached.
 - **Common misuse**: default for dev-subscription service principals.
-- **Alternatives**: resource-type-specific Contributor roles (`Website Contributor`, `Storage Account Contributor`, `Virtual Machine Contributor`, `Cosmos DB Account Contributor`). Much narrower.
+- **Alternatives**: resource-type-specific Contributor roles (`Website Contributor`, `Storage Account Contributor`, `Virtual Machine Contributor`, `DocumentDB Account Contributor` for Cosmos DB). Much narrower.
 
 ## Tier 2: data-plane roles (context-dependent)
 
@@ -42,14 +42,14 @@ Risky when assigned broadly, fine when scoped to a single resource.
 
 ### Key Vault Administrator
 
-- **Permissions**: all data-plane and control-plane for a Key Vault.
-- **Flag**: anywhere. Almost always overbroad.
+- **Permissions**: every data operation on keys, secrets, and certificates in a vault. It cannot manage the vault itself or its role assignments.
+- **Flag**: on a runtime identity, or at any scope wider than one vault.
 - **Alternatives**: `Key Vault Secrets User` (read secret values), `Key Vault Secrets Officer` (manage secrets), `Key Vault Crypto User` (encrypt and decrypt). Pick the one that matches the workload.
 
 ### Cosmos DB Account Reader Role
 
-- **Permissions**: read metadata and connection strings for a Cosmos DB account.
-- **Nuance**: does not grant data-plane access. For data, use the built-in data roles or custom data-plane RBAC.
+- **Permissions**: read account metadata and the account's read-only keys.
+- **Nuance**: those keys can read the data, unless key access is turned off with `disableLocalAuth`. For metadata only, use a custom role without `readonlykeys/action`.
 - **Flag**: when the assignment is at a subscription scope and the principal only needs one account.
 
 ## Tier 3: management-plane workload roles (usually fine, verify scope)
@@ -59,16 +59,24 @@ These are designed for specific workloads. Flag only if the scope is wider than 
 ### AcrPull / AcrPush
 
 - **AcrPull**: pull images from a container registry.
-- **AcrPush**: push images.
+- **AcrPush**: push and pull images.
+- **Container Registry Repository Reader / Writer**: use these instead when the registry's permission mode is "RBAC Registry + ABAC Repository Permissions". `AcrPull` and `AcrPush` do not work in that mode.
 - **Scope rule**: always at the registry resource scope, never subscription.
 
 ### AKS-related roles
 
 - **Azure Kubernetes Service Cluster Admin Role**: cluster-admin kubeconfig.
 - **Azure Kubernetes Service Cluster User Role**: a user kubeconfig (still needs in-cluster RBAC for actual permissions).
-- **Azure Kubernetes Service RBAC Admin**: admin on the AKS RBAC (Azure AD integrated).
-- **Azure Kubernetes Service RBAC Cluster Admin**: cluster admin on AAD-integrated RBAC.
+- **Azure Kubernetes Service RBAC Admin**: admin inside the cluster through Azure RBAC, except resource quotas and the namespace itself.
+- **Azure Kubernetes Service RBAC Cluster Admin**: full admin inside the cluster through Azure RBAC.
 - **Scope rule**: at the specific AKS cluster. Never subscription.
+
+### Container Apps roles
+
+- **Container Apps Contributor**: full management of container apps.
+- **Container Apps Operator**: read container apps, stream their logs, and open a console in them. It can also list their secrets, so do not treat it as read-only.
+- **Container Apps ManagedEnvironments Contributor**: full management of the environments they run in.
+- **Scope rule**: one app or its resource group, never subscription.
 
 ### Network Contributor
 
@@ -83,8 +91,8 @@ Generally safe, but some are broader than people expect.
 ### Reader
 
 - **Permissions**: read all resource metadata.
-- **Quiet risk**: can read storage account primary keys from the ARM API (they are metadata). Treat with respect.
-- **Alternative**: resource-type-specific readers (`Website Reader`, `Storage Account Key Operator Service Role` is broader despite the name; just use `Reader` scoped narrowly).
+- **Quiet risk**: it cannot list storage account keys, but it can read the configuration of everything in scope, including names, network rules, and tags.
+- **Alternative**: assign `Reader` on one resource group instead of the subscription.
 
 ### Monitoring Reader
 
@@ -119,7 +127,7 @@ Deploy with `az role definition create --role-definition <file.json>`.
 
 ## When Azure says "permission denied" after an RBAC change
 
-Role assignment propagation in Azure AD can take up to 30 minutes for nested group membership. If a fresh assignment does not work immediately, wait 5-10 minutes and retry. If it still fails, run:
+A role assignment change can take up to 10 minutes to work. Signing out and in again refreshes it sooner. Group membership changes in Microsoft Entra ID can take longer. If it still fails, run:
 
 ```bash
 az role assignment list --assignee <principal-id> --scope <scope> -o table

@@ -26,7 +26,7 @@ If the user does not specify a region, default to `westeurope` and mention it in
 
 1. Decide the file path. Default: `infra/<resource-type>.bicep`. If the repo has an existing `infra/` or `bicep/` layout, follow it.
 2. Write a parameter block so the template is reusable across environments.
-3. Pin every `@2024-*` or `@2023-*` API version. Never omit the API version.
+3. Pin the API version of every resource. Use the table below, and never omit the version. In an existing template, keep the versions it has unless the user asks to update them.
 4. Set tags with `environment` and `owner` at minimum.
 5. Write outputs for any value the caller will need (resource id, primary endpoint, principal id).
 6. Announce the file path before writing.
@@ -36,7 +36,7 @@ If the user does not specify a region, default to `westeurope` and mention it in
 - `targetScope` is always declared. Use `resourceGroup` for resource-scoped files and `subscription` for subscription-scoped files.
 - Use `@minLength` and `@maxLength` decorators on name parameters.
 - Use `@description` on every parameter.
-- Never hardcode secrets or keys. Reference Key Vault with `getSecret()` or `existing` plus `listKeys()`.
+- Never hardcode secrets or keys. Pass Key Vault secrets to `@secure()` module parameters with `getSecret()`, and prefer managed identity over account keys.
 - Enable system-assigned managed identity by default where the resource supports it.
 - Set `publicNetworkAccess: 'Disabled'` for data-plane resources in production examples, and note the private endpoint requirement.
 
@@ -46,15 +46,15 @@ Use these API versions in every generated file:
 
 | Resource | API version |
 |---|---|
-| `Microsoft.Web/serverfarms` | `2024-04-01` |
-| `Microsoft.Web/sites` | `2024-04-01` |
-| `Microsoft.App/containerApps` | `2024-03-01` |
-| `Microsoft.App/managedEnvironments` | `2024-03-01` |
-| `Microsoft.Storage/storageAccounts` | `2023-05-01` |
-| `Microsoft.KeyVault/vaults` | `2023-07-01` |
-| `Microsoft.DocumentDB/databaseAccounts` | `2024-05-15` |
+| `Microsoft.Web/serverfarms` | `2025-03-01` |
+| `Microsoft.Web/sites` | `2025-03-01` |
+| `Microsoft.App/containerApps` | `2026-07-01` |
+| `Microsoft.App/managedEnvironments` | `2026-07-01` |
+| `Microsoft.Storage/storageAccounts` | `2026-09-01` |
+| `Microsoft.KeyVault/vaults` | `2026-05-15` |
+| `Microsoft.DocumentDB/databaseAccounts` | `2026-07-15` |
 | `Microsoft.Insights/components` | `2020-02-02` |
-| `Microsoft.OperationalInsights/workspaces` | `2023-09-01` |
+| `Microsoft.OperationalInsights/workspaces` | `2026-03-01` |
 
 If the user asks for a resource not on this list, use the latest GA version documented on Microsoft Learn at the time of writing.
 
@@ -88,7 +88,7 @@ var tags = {
   managedBy: 'bicep'
 }
 
-resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
+resource plan 'Microsoft.Web/serverfarms@2025-03-01' = {
   name: 'plan-${appName}'
   location: location
   tags: tags
@@ -102,7 +102,7 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   }
 }
 
-resource app 'Microsoft.Web/sites@2024-04-01' = {
+resource app 'Microsoft.Web/sites@2025-03-01' = {
   name: 'app-${appName}'
   location: location
   tags: tags
@@ -114,7 +114,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
     serverFarmId: plan.id
     httpsOnly: true
     siteConfig: {
-      linuxFxVersion: 'NODE|20-lts'
+      linuxFxVersion: 'NODE|24-lts'
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
       http20Enabled: true
@@ -190,17 +190,20 @@ param logAnalyticsWorkspaceId string
 @description('Target port the container listens on.')
 param targetPort int = 8080
 
+@description('Optional subnet resource id for the environment. Needed for zone redundancy, which cannot be changed later.')
+param infrastructureSubnetId string = ''
+
 var tags = {
   environment: 'prod'
   owner: 'platform'
   managedBy: 'bicep'
 }
 
-resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
+resource workspace 'Microsoft.OperationalInsights/workspaces@2026-03-01' existing = {
   name: last(split(logAnalyticsWorkspaceId, '/'))
 }
 
-resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'cae-${appName}'
   location: location
   tags: tags
@@ -212,11 +215,14 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
         sharedKey: workspace.listKeys().primarySharedKey
       }
     }
-    zoneRedundant: true
+    vnetConfiguration: empty(infrastructureSubnetId) ? null : {
+      infrastructureSubnetId: infrastructureSubnetId
+    }
+    zoneRedundant: !empty(infrastructureSubnetId)
   }
 }
 
-resource app 'Microsoft.App/containerApps@2024-03-01' = {
+resource app 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'ca-${appName}'
   location: location
   tags: tags
@@ -307,7 +313,7 @@ var tags = {
   managedBy: 'bicep'
 }
 
-resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+resource storage 'Microsoft.Storage/storageAccounts@2026-09-01' = {
   name: storageName
   location: location
   tags: tags
@@ -374,7 +380,7 @@ var tags = {
   managedBy: 'bicep'
 }
 
-resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+resource vault 'Microsoft.KeyVault/vaults@2026-05-15' = {
   name: vaultName
   location: location
   tags: tags
@@ -400,7 +406,7 @@ output keyVaultId string = vault.id
 output keyVaultUri string = vault.properties.vaultUri
 ```
 
-Note: `enablePurgeProtection: true` is irreversible once set. The vault cannot be force-deleted until the retention period elapses. Keep this property on for production. For dev or test environments, set it to `false` so the vault can be cleaned up. `enableSoftDelete: true` is always on and cannot be disabled.
+Note: `enablePurgeProtection: true` is irreversible once set. The vault cannot be force-deleted until the retention period elapses. Keep this property on for production. For a short-lived dev or test vault, leave the property out. Azure does not accept `false`. `enableSoftDelete: true` is always on and cannot be disabled.
 
 ## Example: Cosmos DB account
 
@@ -424,7 +430,7 @@ var tags = {
   managedBy: 'bicep'
 }
 
-resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
+resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2026-07-15' = {
   name: accountName
   location: location
   tags: tags
@@ -486,7 +492,7 @@ var tags = {
   managedBy: 'bicep'
 }
 
-resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+resource workspace 'Microsoft.OperationalInsights/workspaces@2026-03-01' = {
   name: 'log-${name}'
   location: location
   tags: tags
@@ -517,7 +523,6 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 
 output workspaceId string = workspace.id
 output appInsightsConnectionString string = appInsights.properties.ConnectionString
-output appInsightsInstrumentationKey string = appInsights.properties.InstrumentationKey
 ```
 
 ## Validation
@@ -533,7 +538,7 @@ az deployment group what-if -g <rg> -f infra/<file>.bicep --parameters appName=<
 ## Do not
 
 - Do not run `az deployment group create` or `az deployment sub create` without explicit user approval. Always stop at `what-if`.
-- Do not use `latest` for container images in examples. Pin to a specific tag like `nginx:1.27-alpine`.
+- Do not use `latest` for container images in examples. Pin to a specific tag like `nginx:1.30-alpine`.
 - Do not hardcode secrets in Bicep. Use Key Vault references or deployment parameters marked `@secure()`.
 - Do not omit the API version on any resource. An unversioned resource is a bug.
 - Do not use deprecated resource providers such as `Microsoft.ClassicCompute` or `Microsoft.ClassicStorage`.
