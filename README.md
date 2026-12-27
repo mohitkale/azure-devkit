@@ -1,6 +1,6 @@
 # Azure DevKit for Claude Code
 
-Azure DevKit gives Claude Code a practical Azure operating model: build safer infrastructure, investigate a production symptom, and review access without turning every request into a cloud-changing action. It is designed for individual developers, platform teams, and reviewers who need clear next steps across Bicep, AKS, App Service, Azure Functions, and RBAC.
+Azure DevKit gives Claude Code a practical Azure operating model: build safer infrastructure, investigate a production symptom, and review access without turning every request into a cloud-changing action. It is designed for individual developers, platform teams, and reviewers who need clear next steps across Bicep, AKS, Container Apps, App Service, Azure Functions, and RBAC.
 
 It is a **Claude Code plugin**. It is not an Azure credential manager, an Azure Portal replacement, or a plugin for the Claude web/desktop chat app.
 
@@ -21,6 +21,7 @@ It is a **Claude Code plugin**. It is not an Azure credential manager, an Azure 
 | A web app is failing | `az-debug` and the `azure-forensics` agent | Root cause, evidence, safe fix, and verification command |
 | A new workload needs infrastructure | `bicep-template` and `bicep-author` | Parameterized Bicep with pinned API versions and a `what-if` handoff |
 | AKS needs deployment YAML | `aks-manifest` | Workload Identity, Key Vault CSI, Gateway API or AGIC, probes, and resource limits |
+| A container needs a home in Azure | `container-apps-deploy` | Bicep with health checks, scaling, and registry access without passwords, plus deploy and rollback commands |
 | Access needs review | `rbac-azure-audit` and `full-audit` | Severity-ranked broad-role findings and least-privilege alternatives |
 | A project needs a deployment baseline | `app-service-deploy` or `functions-scaffold` | Runtime-appropriate files and local verification steps |
 
@@ -65,6 +66,7 @@ If you cloned the repository, run `claude --plugin-dir .` from its root. Only lo
 /azure-devkit:doctor
 /azure-devkit:whoami
 /azure-devkit:bicep-template app-service api-prod eastus
+/azure-devkit:container-apps-deploy orders-api
 /azure-devkit:rbac-azure-audit
 /azure-devkit:az-debug webapp api-prod rg-prod
 ```
@@ -95,6 +97,7 @@ Azure DevKit is intentionally advisory-first.
 | `rbac-azure-audit` | You need to find overly broad access | Read-only Azure queries |
 | `aks-manifest` | You need AKS-specific workload YAML | Writes only project files after announcing them |
 | `app-service-deploy` | You need App Service startup/deploy configuration | Writes only project files after announcing them |
+| `container-apps-deploy` | You want to run a container in Azure Container Apps | Writes only project files, and reads logs when you ask about a failure |
 | `functions-scaffold` | You need a Functions starter or trigger | Writes only project files after announcing them |
 
 ## Requirements

@@ -170,6 +170,8 @@ output defaultHostName string = app.properties.defaultHostName
 
 ## Example: Container App with managed environment
 
+This example is for a public image. To pull from a private registry or prepare a full deployment, use `/azure-devkit:container-apps-deploy`.
+
 ```bicep
 targetScope = 'resourceGroup'
 
