@@ -4,6 +4,12 @@ All notable changes to this plugin are documented here.
 
 The format is based on Keep a Changelog, and this plugin uses semantic versioning.
 
+## [1.2.0] - 2026-12-27
+
+### Added
+
+- `/azure-devkit:container-apps-deploy` prepares an Azure Container Apps deployment: a Bicep file with health checks, scaling, and registry access without passwords, plus the commands to deploy, check, and roll back. You run every command that changes Azure.
+
 ## [1.1.1] - 2026-12-27
 
 ### Fixed

@@ -49,6 +49,20 @@ check("Bicep examples use the pinned API versions", guidance.flatMap(file =>
     .filter(([, type, version]) => pinned[type] && pinned[type] !== version)
     .map(([, type, version]) => `${file}: ${type}@${version}`)));
 
+// On the Consumption plan, Azure only accepts 0.25 to 4 cores in steps of 0.25, with 2 GiB per core.
+const sizes = guidance.flatMap(file =>
+  [...read(file).matchAll(/cpu: json\('([\d.]+)'\)\s+memory: '([\d.]+)Gi'/g)].map(match => ({ file, cpu: Number(match[1]), memory: Number(match[2]) })));
+check("Container Apps examples use a CPU and memory pair that Azure accepts", sizes.length === 0
+  ? ["no example found"]
+  : sizes.filter(({ cpu, memory }) => cpu < 0.25 || cpu > 4 || cpu % 0.25 !== 0 || memory !== cpu * 2)
+    .map(({ file, cpu, memory }) => `${file}: ${cpu} and ${memory}Gi`));
+
+const containerApps = read("skills/container-apps-deploy/SKILL.md");
+const allowedTools = containerApps.match(/^allowed-tools: (.+)$/m)[1];
+check("the Container Apps skill only pre-approves read-only Azure commands",
+  [...allowedTools.matchAll(/Bash\((az [^)]+)\)/g)].map(match => match[1])
+    .filter(command => !/^az (?:bicep build|.+ (?:show|list)) \*$/.test(command)));
+
 const manifest = JSON.parse(read(".claude-plugin/plugin.json"));
 const listing = JSON.parse(read(".claude-plugin/marketplace.json")).plugins[0];
 const changelogVersion = read("CHANGELOG.md").match(/^## \[([^\]]+)\]/m)[1];

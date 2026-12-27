@@ -13,13 +13,13 @@
         "source": "github",
         "repo": "mohitkale/azure-devkit"
       },
-      "description": "A safer Azure copilot for Bicep, AKS, App Service, Functions, and RBAC reviews.",
-      "version": "1.1.1",
+      "description": "Safer Azure help for Claude Code: deploy to Container Apps, write Bicep, AKS, App Service, and Functions configuration, diagnose failures, and review RBAC.",
+      "version": "1.2.0",
       "author": {
         "name": "Azure DevKit maintainers"
       },
       "license": "MIT",
-      "keywords": ["azure", "bicep", "aks", "app-service", "functions", "rbac"],
+      "keywords": ["azure", "bicep", "aks", "container-apps", "app-service", "functions", "rbac"],
       "category": "development"
     }
   ]
