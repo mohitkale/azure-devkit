@@ -27,7 +27,7 @@ if (hasBicep) {
 }
 
 if (has("host.json") && has("local.settings.json")) {
-  findings.push("- Azure Functions project detected (host.json + local.settings.json). Use `/azure-devkit:functions-scaffold` to add a new trigger or `/azure-devkit:az-debug functionapp <name>` to diagnose failures.");
+  findings.push("- Azure Functions project detected (host.json + local.settings.json). Use `/azure-devkit:azure-functions-scaffold` to add a new trigger or `/azure-devkit:az-debug functionapp <name>` to diagnose failures.");
 }
 
 if (has("web.config") || has(".deployment")) {

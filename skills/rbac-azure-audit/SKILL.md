@@ -1,7 +1,8 @@
 ---
 name: rbac-azure-audit
 description: Audit Azure role assignments for overly broad permissions. Use when the user asks to review who has access to a subscription or resource group, flag Owner, Contributor, or User Access Administrator grants at subscription scope, or enforce least privilege on Azure RBAC.
-argument-hint: "[subscription-id-or-name] [scope]"
+license: MIT
+compatibility: Needs the Azure CLI, signed in.
 allowed-tools: Bash(az role assignment list *) Bash(az role definition list *) Read Grep
 ---
 
@@ -11,13 +12,13 @@ Review Azure role assignments and flag overly broad permissions.
 
 ## Inputs
 
-`$ARGUMENTS` is an optional subscription id or name, and an optional scope. Examples:
+The user may give a subscription id or name, and a scope. Examples:
 
 - (empty): audit the current subscription at subscription scope.
 - `00000000-0000-0000-0000-000000000000`: audit that subscription.
 - `my-sub /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-prod`: audit a specific resource group.
 
-If `$ARGUMENTS` is empty, run `az account show` first and confirm which subscription to audit.
+If they give nothing, run `az account show` first and confirm which subscription to audit.
 
 ## Workflow
 
@@ -149,7 +150,7 @@ Do not remove the Owner grant until the new narrower roles are active and the CI
 
 ## Reference
 
-When flagging a broad built-in role, consult `reference/built-in-roles.md` in the plugin root for narrower alternatives. It is a tiered catalog (Tier 1 stop-the-world, Tier 2 data-plane, Tier 3 workload, Tier 4 read-only) with risk ratings and recommended replacements. Read on-demand only when suggesting a fix.
+When flagging a broad built-in role, consult [references/built-in-roles.md](references/built-in-roles.md) for narrower alternatives. It is a tiered catalog (Tier 1 stop-the-world, Tier 2 data-plane, Tier 3 workload, Tier 4 read-only) with risk ratings and recommended replacements. Read on-demand only when suggesting a fix.
 
 ## Do not
 

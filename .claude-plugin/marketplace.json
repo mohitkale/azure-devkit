@@ -4,7 +4,7 @@
     "name": "Azure DevKit maintainers"
   },
   "metadata": {
-    "description": "Safer Azure workflows for Claude Code, with changes left to you."
+    "description": "Safer Azure skills for Claude Code and other AI coding agents, with changes left to you."
   },
   "plugins": [
     {
@@ -13,8 +13,8 @@
         "source": "github",
         "repo": "mohitkale/azure-devkit"
       },
-      "description": "Safer Azure help for Claude Code: deploy to Container Apps, write Bicep, AKS, App Service, and Functions configuration, diagnose failures, and review RBAC.",
-      "version": "1.2.0",
+      "description": "Safer Azure help for AI coding agents: deploy to Container Apps, write Bicep, AKS, App Service, and Functions configuration, diagnose failures, and review RBAC.",
+      "version": "1.3.0",
       "author": {
         "name": "Azure DevKit maintainers"
       },

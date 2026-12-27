@@ -1,8 +1,8 @@
-# Azure DevKit for Claude Code
+# Azure DevKit
 
-Azure DevKit gives Claude Code a practical Azure operating model: build safer infrastructure, investigate a production symptom, and review access without turning every request into a cloud-changing action. It is designed for individual developers, platform teams, and reviewers who need clear next steps across Bicep, AKS, Container Apps, App Service, Azure Functions, and RBAC.
+Azure DevKit gives your AI coding agent a practical Azure operating model: build safer infrastructure, investigate a production symptom, and review access without turning every request into a cloud-changing action. It is designed for individual developers, platform teams, and reviewers who need clear next steps across Bicep, AKS, Container Apps, App Service, Azure Functions, and RBAC.
 
-It is a **Claude Code plugin**. It is not an Azure credential manager, an Azure Portal replacement, or a plugin for the Claude web/desktop chat app.
+It is a full plugin for **Claude Code**, and its skills follow the open Agent Skills format that Codex, Cursor, and other agents read. It is not an Azure credential manager or an Azure Portal replacement.
 
 ![Azure DevKit workflow](docs/images/azure-devkit-workflow.svg)
 
@@ -23,9 +23,11 @@ It is a **Claude Code plugin**. It is not an Azure credential manager, an Azure 
 | AKS needs deployment YAML | `aks-manifest` | Workload Identity, Key Vault CSI, Gateway API or AGIC, probes, and resource limits |
 | A container needs a home in Azure | `container-apps-deploy` | Bicep with health checks, scaling, and registry access without passwords, plus deploy and rollback commands |
 | Access needs review | `rbac-azure-audit` and `full-audit` | Severity-ranked broad-role findings and least-privilege alternatives |
-| A project needs a deployment baseline | `app-service-deploy` or `functions-scaffold` | Runtime-appropriate files and local verification steps |
+| A project needs a deployment baseline | `app-service-deploy` or `azure-functions-scaffold` | Runtime-appropriate files and local verification steps |
 
 ## Install
+
+### Claude Code
 
 You need [Claude Code](https://code.claude.com/docs/en/setup). Inside a Claude Code session, run:
 
@@ -47,7 +49,7 @@ If you want several of my plugins, add the shared marketplace once instead: `/pl
 
 On Windows, install `az`, `kubectl`, and Functions Core Tools in the same environment where Claude Code runs, so that they share one PATH and one Azure sign-in.
 
-### Try it without installing
+### Try it in Claude Code without installing
 
 Download the source and load it for one session. This works the same on macOS, Linux, and Windows:
 
@@ -60,7 +62,27 @@ claude --plugin-dir ./azure-devkit-main
 
 If you cloned the repository, run `claude --plugin-dir .` from its root. Only load plugin code from a source you trust.
 
+### Codex, Cursor, and other agents
+
+The skills use the open [Agent Skills](https://agentskills.io) format. Install them with the [`skills`](https://github.com/vercel-labs/skills) command, which needs Node.js 22.20 or later:
+
+```bash
+npx skills add mohitkale/azure-devkit
+```
+
+It asks which skills and which agent you want. To add one skill to Codex, for example:
+
+```bash
+npx skills add mohitkale/azure-devkit --skill az-debug --agent codex
+```
+
+Then ask in your own words, such as "why is my App Service returning 502?" In Codex you can also type `$` and the skill name.
+
+The skills follow the format, and tests check that each one works when its folder is copied alone. They have not been tested inside Codex or Cursor. Commands, subagents, and hooks come only with the Claude Code plugin.
+
 ## Your first five minutes
+
+In Claude Code:
 
 ```text
 /azure-devkit:doctor
@@ -71,7 +93,9 @@ If you cloned the repository, run `claude --plugin-dir .` from its root. Only lo
 /azure-devkit:az-debug webapp api-prod rg-prod
 ```
 
-The plugin tells Claude when it needs a resource name, resource group, runtime, or other information instead of guessing.
+In other agents, use the skill name without the `/azure-devkit:` prefix. `doctor`, `whoami`, and `full-audit` are Claude Code commands, not skills. The old name `/azure-devkit:functions-scaffold` still works.
+
+The skills tell the agent when it needs a resource name, resource group, runtime, or other information instead of guessing.
 
 ## Safety built in
 
@@ -81,7 +105,17 @@ Azure DevKit is intentionally advisory-first.
 - Diagnostic commands are read-only. AKS credential retrieval is never auto-approved because it changes local kubeconfig.
 - It does not print Key Vault secret values, App Service setting values, Function setting values, or other secret-bearing output.
 - The full RBAC audit does not claim Entra sign-in history, credential age, PIM eligibility, or other data it did not query.
-- Hooks run locally. The session hook checks only Azure project markers in the working directory; it sends no telemetry to a plugin-operated service.
+- In Claude Code, hooks run locally. The session hook checks only Azure project markers in the working directory; it sends no telemetry to a plugin-operated service.
+
+Know which protection comes from where:
+
+| Protection | Claude Code plugin | Other agents |
+|---|---|---|
+| Skills tell the agent to read first and ask before changes | Yes | Yes |
+| Reminder after a command that changes Azure | Yes, from a hook | No |
+| A lock that stops a change | No | No |
+
+Instructions guide an agent but cannot stop it. Keep your agent's own approval prompts on.
 
 ## How the plugin behaves
 
@@ -98,11 +132,11 @@ Azure DevKit is intentionally advisory-first.
 | `aks-manifest` | You need AKS-specific workload YAML | Writes only project files after announcing them |
 | `app-service-deploy` | You need App Service startup/deploy configuration | Writes only project files after announcing them |
 | `container-apps-deploy` | You want to run a container in Azure Container Apps | Writes only project files, and reads logs when you ask about a failure |
-| `functions-scaffold` | You need a Functions starter or trigger | Writes only project files after announcing them |
+| `azure-functions-scaffold` | You need a Functions starter or trigger | Writes only project files after announcing them |
 
 ## Requirements
 
-- Claude Code 2.1.114 or newer is recommended.
+- Claude Code 2.1.114 or newer is recommended. Other agents need support for the Agent Skills format.
 - A current Node.js version enables the two optional local hooks. The commands and skills still work without it.
 - Azure CLI and an `az login` are needed only for live Azure diagnostics or audit queries.
 - `kubectl` is needed for pod-level AKS diagnosis; Azure Functions Core Tools v4 is needed to run generated Functions locally.
@@ -114,6 +148,7 @@ The tests need Node.js and nothing else. They do not sign in to Azure or call it
 ```bash
 node tests/run.js
 node tests/content.js
+node tests/skills.js
 claude plugin validate .
 ```
 
@@ -127,7 +162,7 @@ In PowerShell, use `"${PWD}:/plugin:ro"` for the volume.
 
 ## Release and updates
 
-Every published release should bump `version` in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, update `CHANGELOG.md`, then pass the tests and the Claude validation check. Create and push an annotated `v<version>` tag only after the GitHub release branch is reviewed and merged. Users refresh the marketplace with `/plugin marketplace update` and then update the installed plugin from `/plugin`.
+Every published release should bump `version` in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, and `plugin.json`, update `CHANGELOG.md`, then pass the tests and the Claude validation check. Create and push an annotated `v<version>` tag only after the GitHub release branch is reviewed and merged. Users refresh the marketplace with `/plugin marketplace update` and then update the installed plugin from `/plugin`.
 
 ## Privacy and limits
 
