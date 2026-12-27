@@ -51,7 +51,6 @@ Look for any assignment where `roleDefinitionName` is in this list and `scope` i
 | `User Access Administrator` | Can grant any role to anyone. Often a precursor to privilege escalation. |
 | `Role Based Access Control Administrator` | Same concern as above with fewer other rights. |
 | `Reservation Purchaser` | Can commit spend. |
-| `Access Review Operator Service Role` | Can approve access reviews. |
 
 Also flag:
 
@@ -72,15 +71,16 @@ For each custom role, read the `permissions` block. Red flags:
 - `actions: ["Microsoft.KeyVault/vaults/secrets/*"]` for anyone who is not an application identity that needs secret access.
 - `notActions` lists that are suspiciously short. A legitimate least-privilege role usually has `actions` enumerated, not `actions: ["*"]` with a few exclusions.
 
-### Step 4: classic administrators
+### Step 4: owners left over from classic administrators
 
-Classic administrators still exist on subscriptions migrated from ASM. Pull them:
+Azure has retired classic administrators. During the retirement, Azure gave some of them the `Owner` role automatically. Find those assignments by their description:
 
 ```bash
-az role assignment list --include-classic-administrators -o table
+az role assignment list --all --role Owner \
+  --query "[?contains(description || '', 'Classic Admin')].{principal:principalName, scope:scope}" -o table
 ```
 
-Classic Co-Administrators have Owner-equivalent rights and should be removed unless there is a documented reason.
+Nobody chose these Owner assignments on purpose, so check that each person still needs one.
 
 ### Step 5: enumerate assignments for a single principal
 
@@ -124,7 +124,7 @@ Replacement:
 
 1. Grant only the roles CI needs per resource group. Typical CI pipelines need:
    - `Contributor` on the target resource group (or a narrower custom role).
-   - `AcrPush` on the container registry resource.
+   - `AcrPush` on the container registry resource, or `Container Registry Repository Writer` if the registry uses repository permissions.
    - `Key Vault Secrets User` on the key vault that stores deployment secrets.
 
 2. Remove the Owner assignment after the narrower roles are in place:
@@ -155,4 +155,4 @@ When flagging a broad built-in role, consult `reference/built-in-roles.md` in th
 
 - Do not call `az role assignment delete` or `az role assignment create` as part of the audit. Only call `list` variants. All mutations require explicit user approval.
 - Do not print principal object ids alongside tenant ids in a way that would be useful to an attacker. Mask or truncate when sharing output externally.
-- Do not assume a role is safe by name. `Reader` sounds harmless but includes `Microsoft.Storage/storageAccounts/listKeys/action` in some older custom variants. Always read the rule list for custom roles.
+- Do not assume a role is safe by name. `Cosmos DB Account Reader Role` sounds harmless, but it can read the account's read-only keys. Always read the action list for custom roles.

@@ -63,7 +63,7 @@ az webapp log download -g <rg> -n <app> --log-file ./app-logs.zip
 
 Common App Service failures:
 
-- **502 Bad Gateway on startup**: the app did not bind to the port in the `PORT` environment variable (Linux) or did not respond on port 80 (Windows). Check `az webapp config appsettings list -g <rg> -n <app> --query "[?name=='PORT' || name=='WEBSITES_PORT']"`. The app must listen on `process.env.PORT` for Node, `os.getenv("PORT")` for Python, and so on.
+- **502 Bad Gateway on startup**: the app did not bind to the port in the `PORT` environment variable (Linux) or did not respond on port 80 (Windows). App Service sets `PORT` for built-in runtimes, and you cannot change it. `WEBSITES_PORT` only works for custom containers. The app must listen on `process.env.PORT` for Node, `os.getenv("PORT")` for Python, and so on.
 - **App keeps restarting**: look in `az webapp log tail` for `Container <name> didn't respond to HTTP pings on port: <port>`. Raise `WEBSITES_CONTAINER_START_TIME_LIMIT` (max 1800) or fix the startup probe in code.
 - **Startup command errors on Linux**: check `siteConfig.linuxFxVersion` and `siteConfig.appCommandLine`. An empty `appCommandLine` means Oryx tries to infer the start command; pinning it is safer.
 - **Windows: stdout log not written**: `web.config` is missing `stdoutLogEnabled="true"` or the `logs` directory is not writable. Enable App Service diagnostics in the portal or set `ASPNETCORE_DETAILEDERRORS=true` for .NET.
@@ -77,8 +77,9 @@ az webapp log tail -g <rg> -n <app>
 
 Common Functions failures:
 
-- **Cold start slow on Consumption plan**: cold starts are inherent to the Consumption plan. If latency matters, move to Premium (`EP1`, `EP2`, `EP3`) or App Service Plan, and enable "Always Ready Instances".
-- **Deployment succeeded but no triggers show**: the runtime cannot discover the functions. Check `FUNCTIONS_WORKER_RUNTIME` matches the code (`node`, `python`, `dotnet`, `java`, `powershell`), and that `FUNCTIONS_EXTENSION_VERSION` is `~4`.
+- **Cold start slow on Consumption plan**: cold starts are inherent to the Consumption plan. If latency matters, move to the Flex Consumption plan and set always ready instances. Premium (`EP1`, `EP2`, `EP3`) and App Service plans also avoid cold starts. The Consumption plan is now a legacy plan, and its Linux version retires on September 30, 2028.
+- **Deployment succeeded but no triggers show**: the runtime cannot discover the functions. Check `FUNCTIONS_WORKER_RUNTIME` matches the code (`node`, `python`, `dotnet-isolated`, `java`, `powershell`), and that `FUNCTIONS_EXTENSION_VERSION` is `~4`. On Flex Consumption these two settings are not used, so check `properties.functionAppConfig.runtime` instead.
+- **C# app fails after a runtime update**: check for `FUNCTIONS_WORKER_RUNTIME=dotnet`. That is the in-process model, and its support ended on November 10, 2026. Move the app to the isolated worker model.
 - **Queue or Blob trigger not firing**: the storage connection string in `AzureWebJobsStorage` is invalid, or the identity does not have `Storage Queue Data Contributor` or `Storage Blob Data Owner` on the target storage account.
 - **HTTP trigger returns 401 unexpectedly**: the `authLevel` in `function.json` is `function` or `admin` and the caller is not sending `x-functions-key`. For public endpoints, use `authLevel: anonymous` and gate access with an App Service authentication provider or API Management.
 
@@ -109,7 +110,7 @@ az monitor log-analytics query \
 
 ## Example diagnosis
 
-**Root cause**: App Service `api-frontend` returns 502 because the Node process binds to port 3000, but App Service sends traffic to port 8080 (the default on Linux).
+**Root cause**: App Service `api-frontend` returns 502 because the Node process binds to port 3000, but App Service sends traffic to the port in `PORT`, which is 8080 here.
 
 **Evidence**:
 ```
@@ -118,13 +119,7 @@ $ az webapp log tail -g rg-staging -n api-frontend
 2026-04-17T09:12:04 Failing site request with HTTP code 502
 ```
 
-**Fix**:
-```bash
-az webapp config appsettings set -g rg-staging -n api-frontend --settings WEBSITES_PORT=3000
-az webapp restart -g rg-staging -n api-frontend
-```
-
-Or update the Node code to read `process.env.PORT`:
+**Fix**: read the port from `process.env.PORT`, then deploy again:
 ```javascript
 const port = process.env.PORT || 3000;
 app.listen(port);

@@ -46,14 +46,16 @@ STARTUP_COMMAND="node server.js"
 For a Next.js app in production, the typical startup is:
 
 ```bash
-STARTUP_COMMAND="npx next start -p 8080"
+STARTUP_COMMAND="npx next start"
 ```
 
 For Python (FastAPI with Gunicorn):
 
 ```bash
-STARTUP_COMMAND="gunicorn -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 main:app"
+STARTUP_COMMAND="gunicorn -w 4 -k uvicorn_worker.UvicornWorker -b 0.0.0.0:8000 main:app"
 ```
+
+Add `uvicorn-worker` to `requirements.txt` for that worker class. The older `uvicorn.workers` module is deprecated.
 
 For Python (Django):
 
@@ -64,14 +66,17 @@ STARTUP_COMMAND="gunicorn -w 4 -b 0.0.0.0:8000 myproject.wsgi:application"
 For Java (Spring Boot):
 
 ```bash
-STARTUP_COMMAND="java -jar /home/site/wwwroot/app.jar --server.port=8080"
+STARTUP_COMMAND="java -jar /home/site/wwwroot/app.jar"
 ```
 
-Pin the port in the startup command and tell App Service about it with `WEBSITES_PORT`:
+App Service sets `SERVER_PORT`, which Spring Boot reads by itself.
+
+The app must listen on the port in the `PORT` environment variable. App Service sets it for the built-in Linux runtimes, and it is read-only. For Node, use `process.env.PORT`. Set `WEBSITES_PORT` only for a custom container that listens on a port other than 80 or 8080.
+
+Turn on the build step and log retention:
 
 ```bash
 az webapp config appsettings set -g <rg> -n <app> --settings \
-  WEBSITES_PORT=8080 \
   SCM_DO_BUILD_DURING_DEPLOYMENT=true \
   WEBSITE_HTTPLOGGING_RETENTION_DAYS=7
 ```
@@ -147,7 +152,7 @@ az webapp up \
   --plan <plan-name> \
   --sku B1 \
   --os-type Linux \
-  --runtime "NODE:20-lts" \
+  --runtime "NODE:24" \
   --logs
 ```
 
@@ -157,19 +162,18 @@ For subsequent deployments (same name and group), you can shorten to:
 az webapp up --name <app-name> --resource-group <rg>
 ```
 
-Valid runtime values (as of writing):
+Common runtime values for Linux:
 
-| OS | Runtime string |
+| Stack | Runtime string |
 |---|---|
-| Linux | `NODE:20-lts`, `NODE:22-lts` |
-| Linux | `PYTHON:3.11`, `PYTHON:3.12` |
-| Linux | `DOTNETCORE:8.0`, `DOTNETCORE:9.0` |
-| Linux | `JAVA:21-java21`, `JAVA:17-java17` |
-| Linux | `PHP:8.3` |
-| Windows | `DOTNET:8`, `DOTNET:9` |
-| Windows | `NODE:20LTS` |
+| Node.js | `NODE:24` |
+| Python | `PYTHON:3.14` |
+| .NET | `DOTNETCORE:10.0` |
+| Java | `JAVA:21-java21` |
 
-Check the current list with:
+Runtimes come and go, so check the current list before you give the user a value. Do this for every other stack and for Windows too. If the project needs a version that is no longer listed, say that it is out of support and suggest the nearest supported one. Node.js 20, .NET 8, and .NET 9 have all reached end of support.
+
+List the runtimes with:
 
 ```bash
 az webapp list-runtimes --os-type Linux -o tsv
@@ -209,11 +213,10 @@ az webapp up \
   --plan plan-api-prod \
   --sku B1 \
   --os-type Linux \
-  --runtime "NODE:20-lts" \
+  --runtime "NODE:24" \
   --logs
 
 az webapp config appsettings set -g rg-prod -n api-prod --settings \
-  WEBSITES_PORT=8080 \
   SCM_DO_BUILD_DURING_DEPLOYMENT=true
 ```
 
@@ -229,7 +232,7 @@ Wait until `state` is `Running` and the health endpoint returns 200.
 
 ## Do not
 
-- Do not set `WEBSITES_PORT` to a value that does not match the port the app actually binds to. This causes 502s.
+- Do not set `WEBSITES_PORT` for a built-in runtime. It only works for custom containers, where it must match the port the app listens on.
 - Do not commit `local.settings.json` or connection strings to the repo. Use `az webapp config appsettings set` to push them.
 - Do not run `az webapp delete` or `az group delete` without explicit user approval.
 - Do not use Windows hosting for Python or PHP. They are Linux-only on App Service.

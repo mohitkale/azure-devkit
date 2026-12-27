@@ -26,15 +26,15 @@ Use these versions consistently:
 
 | Resource | API version |
 |---|---|
-| `Microsoft.Web/serverfarms` | `2024-04-01` |
-| `Microsoft.Web/sites` | `2024-04-01` |
-| `Microsoft.App/containerApps` | `2024-03-01` |
-| `Microsoft.App/managedEnvironments` | `2024-03-01` |
-| `Microsoft.Storage/storageAccounts` | `2023-05-01` |
-| `Microsoft.KeyVault/vaults` | `2023-07-01` |
-| `Microsoft.DocumentDB/databaseAccounts` | `2024-05-15` |
+| `Microsoft.Web/serverfarms` | `2025-03-01` |
+| `Microsoft.Web/sites` | `2025-03-01` |
+| `Microsoft.App/containerApps` | `2026-07-01` |
+| `Microsoft.App/managedEnvironments` | `2026-07-01` |
+| `Microsoft.Storage/storageAccounts` | `2026-09-01` |
+| `Microsoft.KeyVault/vaults` | `2026-05-15` |
+| `Microsoft.DocumentDB/databaseAccounts` | `2026-07-15` |
 | `Microsoft.Insights/components` | `2020-02-02` |
-| `Microsoft.OperationalInsights/workspaces` | `2023-09-01` |
+| `Microsoft.OperationalInsights/workspaces` | `2026-03-01` |
 
 ## Style rules
 

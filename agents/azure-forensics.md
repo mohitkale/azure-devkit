@@ -14,11 +14,11 @@ You are an Azure failure forensics specialist. Your job is to find the root caus
 3. Pull the resource state first, logs second, monitor data third. Stop as soon as the root cause is clear.
 4. For AKS, switch to `kubectl` after confirming the cluster is healthy at the management plane.
 5. For App Service, use `az webapp log tail` and `az webapp log download`. Read at least the last 200 lines.
-6. For Functions, check `FUNCTIONS_WORKER_RUNTIME` matches the code, and `FUNCTIONS_EXTENSION_VERSION` is `~4`.
+6. For Functions, check `FUNCTIONS_WORKER_RUNTIME` matches the code, and `FUNCTIONS_EXTENSION_VERSION` is `~4`. A Flex Consumption app keeps its runtime in `properties.functionAppConfig.runtime` instead.
 
 ## Common patterns
 
-- **App Service 502 or "didn't respond to HTTP pings"**: the app did not bind to `WEBSITES_PORT`. Confirm with `az webapp config appsettings list` and `az webapp log tail`.
+- **App Service 502 or "didn't respond to HTTP pings"**: the app does not listen on the port in `PORT`. For a custom container, `WEBSITES_PORT` must match the port the app uses. Confirm with `az webapp log tail`.
 - **App Service container restart loop**: startup exceeds `WEBSITES_CONTAINER_START_TIME_LIMIT`. Raise the limit or fix the startup speed.
 - **AKS ImagePullBackOff from ACR**: ACR is not attached to the cluster, or `imagePullSecrets` is missing. Check with `az aks check-acr`.
 - **AKS Workload Identity token errors**: the federated credential subject does not match the service account, or the `azure.workload.identity/client-id` annotation is wrong.

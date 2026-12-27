@@ -20,47 +20,44 @@ It is a **Claude Code plugin**. It is not an Azure credential manager, an Azure 
 |---|---|---|
 | A web app is failing | `az-debug` and the `azure-forensics` agent | Root cause, evidence, safe fix, and verification command |
 | A new workload needs infrastructure | `bicep-template` and `bicep-author` | Parameterized Bicep with pinned API versions and a `what-if` handoff |
-| AKS needs deployment YAML | `aks-manifest` | Workload Identity, Key Vault CSI, AGIC, probes, and resource limits |
+| AKS needs deployment YAML | `aks-manifest` | Workload Identity, Key Vault CSI, Gateway API or AGIC, probes, and resource limits |
 | Access needs review | `rbac-azure-audit` and `full-audit` | Severity-ranked broad-role findings and least-privilege alternatives |
 | A project needs a deployment baseline | `app-service-deploy` or `functions-scaffold` | Runtime-appropriate files and local verification steps |
 
-## Install in Claude Code
+## Install
 
-Azure DevKit supports the Claude Code marketplace flow. This is the supported, updateable route for a GitHub release.
-
-1. Install or update Claude Code, then start it in any project directory.
-2. Add the Azure DevKit marketplace:
-
-   ```text
-   /plugin marketplace add mohitkale/azure-devkit
-   ```
-
-3. Install the plugin and reload the current session:
-
-   ```text
-   /plugin install azure-devkit@azure-devkit
-   /reload-plugins
-   ```
-
-4. Confirm that `/azure-devkit:doctor` appears in the command picker, then run it.
-
-### macOS
-
-Use the current Claude Code installer, sign in, and run the commands above from Terminal, iTerm, or your editor's integrated terminal. Docker Desktop is only needed if you want to run the repository's isolated validation test; the plugin itself does not need Docker.
-
-### Windows
-
-Use current Claude Code with **WSL** or **Git Bash**, as supported by Claude Code. Run the same slash commands from the Claude Code session. For Azure work, install `az`, `kubectl`, and Functions Core Tools inside the same environment where Claude Code runs so they share the same PATH and Azure sign-in.
-
-### About ZIP files and the Claude app
-
-Do not upload a ZIP to Claude web or Claude Desktop expecting this plugin to load. Claude Code plugins are installed from a marketplace, skills directory, or local development path; the Claude desktop/web chat experience has a different integration model. For an offline review, clone the repository and add the local directory as a marketplace:
+You need [Claude Code](https://code.claude.com/docs/en/setup). Inside a Claude Code session, run:
 
 ```text
-/plugin marketplace add /absolute/path/to/azure-devkit
+/plugin marketplace add mohitkale/azure-devkit
 /plugin install azure-devkit@azure-devkit
 /reload-plugins
 ```
+
+Then try it. This only checks your local tools and Azure sign-in:
+
+```text
+/azure-devkit:doctor
+```
+
+To update later, run `/plugin marketplace update azure-devkit`, then `/reload-plugins`.
+
+If you want several of my plugins, add the shared marketplace once instead: `/plugin marketplace add mohitkale/claude-plugins`, then `/plugin install azure-devkit@mohitkale-plugins`.
+
+On Windows, install `az`, `kubectl`, and Functions Core Tools in the same environment where Claude Code runs, so that they share one PATH and one Azure sign-in.
+
+### Try it without installing
+
+Download the source and load it for one session. This works the same on macOS, Linux, and Windows:
+
+1. Download [the latest source as a ZIP](https://github.com/mohitkale/azure-devkit/archive/refs/heads/main.zip) and extract it.
+2. Start Claude Code with the extracted folder:
+
+```bash
+claude --plugin-dir ./azure-devkit-main
+```
+
+If you cloned the repository, run `claude --plugin-dir .` from its root. Only load plugin code from a source you trust.
 
 ## Your first five minutes
 
@@ -103,37 +100,31 @@ Azure DevKit is intentionally advisory-first.
 ## Requirements
 
 - Claude Code 2.1.114 or newer is recommended.
-- Node.js 18+ enables the two optional local hooks. The commands and skills still work without it.
+- A current Node.js version enables the two optional local hooks. The commands and skills still work without it.
 - Azure CLI and an `az login` are needed only for live Azure diagnostics or audit queries.
 - `kubectl` is needed for pod-level AKS diagnosis; Azure Functions Core Tools v4 is needed to run generated Functions locally.
 
-## Tested package snapshot
+## Run the tests
 
-The repository includes a small, offline Docker Desktop test. It syntax-checks both hooks and feeds representative Claude Code hook events into them. It does not authenticate to Azure, call Azure, or write to the mounted project.
-
-![Docker validation snapshot](docs/images/docker-validation.svg)
-
-Run it from the repository root:
+The tests need Node.js and nothing else. They do not sign in to Azure or call it:
 
 ```bash
-docker run --rm -v "$PWD:/plugin:ro" -w /plugin node:20-alpine sh tests/docker-test.sh
+node tests/run.js
+node tests/content.js
+claude plugin validate .
 ```
 
-In PowerShell, use:
-
-```powershell
-docker run --rm -v "${PWD}:/plugin:ro" -w /plugin node:20-alpine sh tests/docker-test.sh
-```
-
-For an authoritative local package check, also run:
+To run them in a container instead:
 
 ```bash
-claude plugin validate . --strict
+docker run --rm -v "$PWD:/plugin:ro" -w /plugin node:24-alpine sh tests/docker-test.sh
 ```
+
+In PowerShell, use `"${PWD}:/plugin:ro"` for the volume.
 
 ## Release and updates
 
-Every published release should bump `version` in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, update `CHANGELOG.md`, then pass the Docker and strict Claude validation checks. Create and push an annotated `v<version>` tag only after the GitHub release branch is reviewed and merged. Users refresh the marketplace with `/plugin marketplace update` and then update the installed plugin from `/plugin`.
+Every published release should bump `version` in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, update `CHANGELOG.md`, then pass the tests and the Claude validation check. Create and push an annotated `v<version>` tag only after the GitHub release branch is reviewed and merged. Users refresh the marketplace with `/plugin marketplace update` and then update the installed plugin from `/plugin`.
 
 ## Privacy and limits
 
